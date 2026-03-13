@@ -5,3 +5,5 @@ pool:
   password: "x"
 ai:
   target_cpu: 75.0
+miner:
+  binary_path: "./bin/randomx"

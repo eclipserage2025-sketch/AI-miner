@@ -4,6 +4,7 @@ import threading
 import time
 import argparse
 import sys
+import os
 from miner.stratum import StratumClient
 from miner.hasher import Hasher
 from miner.ai_controller import AIController
@@ -30,6 +31,8 @@ def main():
         logger.error(f"Failed to load config: {e}")
         sys.exit(1)
 
+    binary_path = config.get('miner', {}).get('binary_path', './bin/randomx')
+
     client = StratumClient(
         config['pool']['host'],
         config['pool']['port'],
@@ -37,7 +40,7 @@ def main():
         config['pool']['password']
     )
 
-    hasher = Hasher(simulate=args.simulate)
+    hasher = Hasher(simulate=args.simulate, binary_path=binary_path)
     ai = AIController(target_cpu_utilization=config['ai'].get('target_cpu', 80.0))
 
     stop_event = threading.Event()
@@ -53,7 +56,6 @@ def main():
             mining_thread.join()
         stop_event.clear()
 
-        # AI optimizes thread count
         job['threads'] = ai.optimize()
 
         mining_thread = threading.Thread(
@@ -63,12 +65,15 @@ def main():
         mining_thread.start()
 
     if not args.simulate:
+        if not os.path.exists(binary_path):
+            logger.error(f"RandomX binary not found at {binary_path}")
+            sys.exit(1)
+
         if client.connect():
             client.login()
             threading.Thread(target=client.listen, args=(on_new_job,)).start()
     else:
         logger.info("Running in SIMULATION mode")
-        # Fake initial job for simulation
         on_new_job({"job_id": "sim-1", "blob": "fakeblob", "target": "faketarget"})
 
     try:
@@ -77,7 +82,6 @@ def main():
             stats = ai.get_system_stats()
             logger.info(f"Stats: {stats}")
             if current_job:
-                # Periodic AI optimization
                 new_threads = ai.optimize()
                 if new_threads != current_job.get('threads'):
                     logger.info("AI detected need for thread adjustment")
