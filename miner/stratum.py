@@ -12,7 +12,6 @@ class StratumClient:
         self.password = password
         self.sock = None
         self.rpc_id = 1
-        self.job = None
         self.running = False
         self.logger = logging.getLogger("StratumClient")
 
@@ -60,6 +59,7 @@ class StratumClient:
             "nonce": nonce,
             "result": result
         }
+        self.logger.info(f"Submitting share for job {job_id}: nonce={nonce}")
         return self.send_rpc("submit", params)
 
     def listen(self, job_callback):
@@ -73,13 +73,16 @@ class StratumClient:
                 while "\n" in buffer:
                     line, buffer = buffer.split("\n", 1)
                     if line.strip():
-                        response = json.loads(line)
-                        self.logger.debug(f"Received: {response}")
-                        if "method" in response and response["method"] == "job":
-                            job_callback(response["params"])
-                        elif "result" in response and response.get("id") == 1:
-                            if response["result"] and "job" in response["result"]:
-                                job_callback(response["result"]["job"])
+                        try:
+                            response = json.loads(line)
+                            self.logger.debug(f"Received: {response}")
+                            if "method" in response and response["method"] == "job":
+                                job_callback(response["params"])
+                            elif "result" in response and response.get("id") == 1:
+                                if response["result"] and "job" in response["result"]:
+                                    job_callback(response["result"]["job"])
+                        except json.JSONDecodeError:
+                            continue
             except Exception as e:
                 self.logger.error(f"Listen error: {e}")
                 break
