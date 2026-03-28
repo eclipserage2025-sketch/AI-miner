@@ -1,0 +1,9 @@
+pool:
+  host: "pool.supportxmr.com"
+  port: 3333
+  address: "44AFFq5kSiGBo3SwwvYvYcaYpKyS514L8B8j7K76F4vU9i85S2XkQpG4S1j898j4vU9i85S2XkQpG4S1j8"
+  password: "x"
+ai:
+  target_cpu: 75.0
+miner:
+  binary_path: "./bin/randomx"
